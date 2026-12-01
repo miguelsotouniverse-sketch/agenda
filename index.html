@@ -924,7 +924,7 @@ function doSave(override){
         doSave({ diaAutorizadoPor:auth, diaMotivo:document.getElementById("diaMotivo").value.trim() });
       }; }
     }
-    else if(res.choques){
+    else if(res.error==='VACACIONES'){ var html='🏖️ El Dr. Soto está de vacaciones <b>('+esc(res.periodo||'')+')</b>'+(res.nota?(' — '+esc(res.nota)):'')+'. En este periodo no se agendan cirugías ni valoraciones (sí post-operatorios, VPO, aparatología y Fibrosis Zero).'+'<div class="ovr"><div class="ovrt">⚠️ ¿Es una urgencia que autorizas agendar durante las vacaciones? Indica quién lo autoriza:</div>'+'<select id="vacAuth"><option value="" selected disabled hidden>Autoriza…</option>'+(CAT.autorizadores||[]).map(function(x){return "<option>"+esc(x)+"</option>";}).join("")+'</select>'+'<input id="vacMotivo" placeholder="Motivo (urgencia)">'+'<button type="button" id="vacBtn">Agendar en vacaciones (autorizado)</button>'+'<div class="ovrerr" id="vacErr"></div></div>'; statusEl.className="status bad"; statusEl.innerHTML=html; var vb=document.getElementById("vacBtn"); if(vb){ vb.onclick=function(){ var auth=document.getElementById("vacAuth").value; if(!auth){ document.getElementById("vacErr").textContent="Selecciona quién autoriza."; return; } doSave({ vacAutorizadoPor:auth, vacMotivo:document.getElementById("vacMotivo").value.trim() }); }; } } else if(res.choques){
       var html='🚫 Choque de horario — no se guardó.<ul>'+res.choques.map(function(c){return '<li><b>'+esc(c.when)+'</b> en '+esc(c.calendar)+' choca con: '+c.hits.map(esc).join("; ")+'</li>';}).join("")+'</ul>';
       if(res.canOverride){
         html+='<div class="ovr"><div class="ovrt">⚠️ ¿El empalme es intencional? Indica quién lo autoriza:</div>'+
