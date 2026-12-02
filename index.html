@@ -479,7 +479,7 @@ function initGsi(){
 </div>
 <script>
 /* ===== estado / catálogos (llegan del backend) ===== */
-var CAT={}, CALLBL={}, current="consulta", selectedPatient=null, searchTimer=null;
+var CAT={}, CALLBL={}, current="consulta", selectedPatient=null, searchTimer=null, VAC_PERIODOS=[];
 var EDIT_CTX=null;   // cuando se está editando una cita existente: {calId, eventId}
 var cotizaciones=[], selectedCotizacion=null;   // cotizaciones aceptadas del paciente (cirugía)
 // "Paciente" sintético para el Evento Personal del Dr. (no requiere expediente).
@@ -488,7 +488,7 @@ var PERSONAL_PATIENT={id:'PERSONAL-MS',nombre:'Dr. Miguel Soto',telefono:'NA',co
 /* ===== arranque (se llama tras iniciar sesión con Google) ===== */
 function startApp(){
   google.script.run.withSuccessHandler(function(b){
-    CAT=b.catalogs; CALLBL=b.cal;
+    CAT=b.catalogs; CALLBL=b.cal; VAC_PERIODOS=b.vacaciones||[];
     CAT.procedimientos = b.procedimientos || [];   // los procedimientos llegan aparte del catálogo
     CAT.procedimientosEstetica = b.procedimientosEstetica || [];   // solo ED/faciales + FZ (medicina estética)
     CAT.procedimientosInyectables = b.procedimientosInyectables || [];   // todos los ítems de la pestaña Inyectables
@@ -644,6 +644,19 @@ function group(label,fields){
   var rows=[]; for(var i=0;i<fields.length;i+=2){ rows.push('<div class="row">'+field(fields[i])+(fields[i+1]?field(fields[i+1]):"")+'</div>'); }
   return '<div class="section-label">'+label+'</div>'+rows.join("");
 }
+function _fechaVac(s){ if(!s) return null; var p=String(s).split('-'); if(p.length!==3) return null; var d=new Date(+p[0], +p[1]-1, +p[2]); return isNaN(d.getTime())?null:d; }
+function enVacacionesFront(dateStr){ if(!dateStr||!VAC_PERIODOS||!VAC_PERIODOS.length) return null; var d=_fechaVac(dateStr); if(!d) return null; var t=d.getTime(); for(var i=0;i<VAC_PERIODOS.length;i++){ var v=VAC_PERIODOS[i]; var a=_fechaVac(v.desde), b=_fechaVac(v.hasta); if(a&&b&&t>=a.getTime()&&t<=b.getTime()) return v; } return null; }
+function vacBanner(){
+  var el=document.getElementById("vacBanner"); if(!el) return;
+  var t=TYPES[current]||{};
+  var de=t.surgery?document.getElementById("fld_qx_fecha"):document.getElementById("fld_fecha");
+  var dateStr=de?de.value:"";
+  var mo=document.getElementById("fld_motivo"); var mot=mo?mo.value:"";
+  var bloquea = (current==="cirugia") || (current==="consulta" && /valoraci/i.test(mot));
+  var vp = bloquea ? enVacacionesFront(dateStr) : null;
+  if(vp){ el.innerHTML='🏖️ El Dr. Soto está de vacaciones ('+esc(vp.desde)+' a '+esc(vp.hasta)+(vp.nota?(' · '+esc(vp.nota)):'')+'). No se agendan cirugías ni valoraciones en esas fechas — al guardar se bloqueará (se puede autorizar si es urgencia).'; el.style.display="block"; }
+  else { el.style.display="none"; el.innerHTML=""; }
+}
 function renderForm(){
   var t=TYPES[current];
   // Evento personal: no requiere expediente → se usa un "paciente" sintético (el Dr.) y se oculta el buscador.
@@ -655,6 +668,7 @@ function renderForm(){
   document.getElementById("formWrap").style.display = selectedPatient ? "block":"none";
   if(!selectedPatient){ formEl.innerHTML=""; return; }
   var html="";
+  html+='<div id="vacBanner" style="display:none;margin:0 0 14px;padding:11px 14px;border-radius:10px;background:#fdeceb;color:#a33a32;font-weight:600;border:1px solid #f0c8c4;line-height:1.35"></div>';
   html+=group("Paciente",t.common.concat(t.motivo));
   html+=group("Datos del procedimiento",t.specific);
   if(!t.surgery) html+=group("Horario",t.schedule);
@@ -712,6 +726,8 @@ function renderForm(){
     var qf=document.getElementById("fld_qx_fecha"); if(qf) qf.addEventListener("change",loadBooked);
     loadCotizaciones();   // cirugía: cargar cotizaciones aceptadas del paciente
   }
+  var _mtv=document.getElementById("fld_motivo"); if(_mtv) _mtv.addEventListener("change",vacBanner);
+  vacBanner();
   updateRoute();
 }
 function loadCotizaciones(){
@@ -951,6 +967,7 @@ document.getElementById("clearBtn").onclick=function(){ renderForm(); clearPrevi
 
 /* ===== panel "ocupado" en vivo ===== */
 function loadBooked(){
+  vacBanner();
   var box=document.getElementById("booked"), dd=document.getElementById("dayDate");
   if(!selectedPatient||!box) return;
   var t=TYPES[current], f=readForm();
