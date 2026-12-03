@@ -1363,7 +1363,7 @@ function damRequiereAnestesia(r){
    Incluye tus citas + las CIRUGÍAS de la Dra. Damián (aunque su hoja no diga "general/sedación"). */
 function filasAnestesia(){
   var mias=BOARD_ROWS.filter(function(r){ return r.linea==='Anestesia' || (r.linea==='Cirugía' && /general|sedaci/i.test(r.anestesia||'')); })
-    .map(function(r){ return {horaIni:r.horaIni,horaFin:r.horaFin,paciente:r.paciente,linea:r.linea,
+    .map(function(r){ return {horaIni:r.horaIni,horaFin:r.horaFin,paciente:r.paciente,linea:(r.linea==='Anestesia'?'Anestesia (VPA)':r.linea),
       descripcion:(r.descripcion||'')+(r.anestesia?(' · Anestesia: '+r.anestesia):''),area:r.area,operativo:r.operativo,estatus:r.estatus,externa:false}; });
   var dam=DAMIAN_ROWS.filter(damRequiereAnestesia)
     .map(function(r){ return {horaIni:r.horaIni,horaFin:r.horaFin,paciente:r.paciente,linea:r.linea,
