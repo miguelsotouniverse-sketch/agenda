@@ -505,7 +505,7 @@ var TYPES={};
 function buildTypes(){
   var MEDICOS=CAT.medicos, OPERATIVOS=(CAT.operativos||CAT.medicos), CAPTURISTAS=CAT.capturistas, ANEST=CAT.anestesia;
   // Operativos de TRATAMIENTO (consulta/inyectables/energy/cirujano): sin el anestesiólogo titular (él es solo anestesia/VPA)
-  var OPERATIVOS_TRAT=OPERATIVOS.filter(function(o){return !/karen|fernando\s+islas/i.test(o);});
+  var OPERATIVOS_TRAT=OPERATIVOS.filter(function(o){return !/fernando\s+islas/i.test(o);});
   var SINO=["Sí","No aplica"], TIPO_PX=["Primera vez","Subsecuente"], MODAL=["Presencial","Virtual"];
   var COMMON=[
     {k:"tipo_px",l:"Tipo de paciente",t:"select",opt:TIPO_PX,req:true},
@@ -1362,7 +1362,7 @@ function damRequiereAnestesia(r){
 /* Casos que requieren anestesiólogo (General/Sedación o línea Anestesia/VPA) — para Dr. Fernando Islas.
    Incluye tus citas + las CIRUGÍAS de la Dra. Damián (aunque su hoja no diga "general/sedación"). */
 function filasAnestesia(){
-  var mias=BOARD_ROWS.filter(function(r){ return /general|sedaci/i.test(r.anestesia||'') || r.linea==='Anestesia'; })
+  var mias=BOARD_ROWS.filter(function(r){ return r.linea==='Anestesia' || (r.linea==='Cirugía' && /general|sedaci/i.test(r.anestesia||'')); })
     .map(function(r){ return {horaIni:r.horaIni,horaFin:r.horaFin,paciente:r.paciente,linea:r.linea,
       descripcion:(r.descripcion||'')+(r.anestesia?(' · Anestesia: '+r.anestesia):''),area:r.area,operativo:r.operativo,estatus:r.estatus,externa:false}; });
   var dam=DAMIAN_ROWS.filter(damRequiereAnestesia)
